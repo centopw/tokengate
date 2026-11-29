@@ -1,41 +1,124 @@
 # TokenGate
 
-Prepaid, OpenAI-compatible LLM API. **No signup, no email, no monthly plan.**
-Create a key, buy a credit pack, spend it down by the token.
+API LLM trả trước cho lập trình viên Việt Nam. Nạp tiền bằng chuyển khoản ngân hàng,
+gọi model qua API tương thích OpenAI, trả tiền theo lượng token thực dùng.
 
-- Endpoint: https://apigate.tanhiep26.workers.dev
-- Price: **$0.30 per 1M tokens**
-- Models: whatever `GET /v1/models` returns (`auto` routes to the cheapest healthy backend)
-- Payment: card / PayPal through Gumroad — a license key is emailed instantly and
-  activates credit on your API key
+- Trang chủ / đăng ký: https://llm.hce.vn/shop
+- Base URL: `https://llm.hce.vn/shop/v1`
+- Xác thực: `Authorization: Bearer sk-tg-...`
+- Giá: **10.000₫ / 1 triệu token** (prompt + completion)
+- Request lỗi không bị trừ tiền
 
-## Use it
+## Endpoint
 
-```sh
-# 1. create a key (no email required)
-curl -X POST https://apigate.tanhiep26.workers.dev/signup
+| Method | Path | Mô tả |
+|---|---|---|
+| `GET` | `/models` | Danh sách model đang phục vụ |
+| `POST` | `/chat/completions` | Chat completion |
+| `GET` | `/usage` | Token đã dùng và số dư của key hiện tại |
 
-# 2. buy a credit pack, then activate the license key you received
-curl -X POST https://apigate.tanhiep26.workers.dev/activate \
-  -H "Authorization: Bearer tg-..." \
-  -H "content-type: application/json" \
-  -d '{"license_key":"XXXX-XXXX-XXXX"}'
+## Bắt đầu
 
-# 3. call it like any OpenAI client
-curl https://apigate.tanhiep26.workers.dev/v1/chat/completions \
-  -H "Authorization: Bearer tg-..." \
-  -H "content-type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
+1. Đăng ký tại https://llm.hce.vn/shop bằng email + mật khẩu.
+2. Vào dashboard, tạo API key (`sk-tg-...`). Key chỉ hiển thị đầy đủ một lần — lưu lại ngay.
+3. Nạp tiền (xem bên dưới) rồi gọi API.
+
+### curl
+
+```bash
+export TOKENGATE_KEY="sk-tg-..."
+
+curl https://llm.hce.vn/shop/v1/models \
+  -H "Authorization: Bearer $TOKENGATE_KEY"
 ```
 
-Works with the `openai` SDK, LangChain, LlamaIndex, or anything that takes a `base_url`.
+```bash
+curl https://llm.hce.vn/shop/v1/chat/completions \
+  -H "Authorization: Bearer $TOKENGATE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "<model lấy từ /models>",
+    "messages": [{"role": "user", "content": "Xin chào"}]
+  }'
+```
 
-## Why
+### Python
 
-Every hosted provider wants a card and an account before you can spend $1. TokenGate
-issues a key in one request and bills per token from a prepaid balance. Streaming is
-supported; failed upstream calls are not charged.
+Dùng SDK `openai` (`pip install openai`), chỉ đổi `base_url`:
 
-## Status
+```python
+import os
+from openai import OpenAI
 
-Early. Balance, usage and pricing are live at `GET /stats` and `GET /pricing`.
+client = OpenAI(
+    base_url="https://llm.hce.vn/shop/v1",
+    api_key=os.environ["TOKENGATE_KEY"],
+)
+
+for m in client.models.list():
+    print(m.id)
+
+resp = client.chat.completions.create(
+    model="<model lấy từ /models>",
+    messages=[{"role": "user", "content": "Xin chào"}],
+)
+print(resp.choices[0].message.content)
+```
+
+Mọi client nhận `base_url` đều dùng được: LangChain, LlamaIndex, Continue, Cline...
+
+## Bảng giá
+
+| Hạng mục | Giá |
+|---|---|
+| Token | 10.000₫ / 1 triệu token (prompt + completion) |
+| Request lỗi | 0₫ |
+
+Không có phí thuê bao. Số dư trừ dần theo token thực tế của mỗi request thành công.
+
+## Nạp tiền
+
+Các gói: **50.000₫ · 100.000₫ · 200.000₫ · 500.000₫**
+
+1. Trong dashboard, chọn gói và bấm nạp.
+2. Hệ thống hiện mã VietQR kèm nội dung chuyển khoản riêng.
+3. Mở app ngân hàng, quét mã và chuyển **đúng số tiền, đúng nội dung**.
+4. SePay nhận webhook và cộng tiền vào tài khoản tự động.
+
+Chuyển sai nội dung hoặc sai số tiền có thể không được cộng tự động — khi đó liên hệ hỗ trợ
+kèm mã giao dịch.
+
+## Dashboard
+
+- Đăng ký / đăng nhập bằng email + mật khẩu
+- Tạo và thu hồi nhiều API key
+- Xem số dư, tổng token đã dùng
+- Biểu đồ sử dụng 7 ngày
+- Lịch sử request và lịch sử nạp tiền
+
+## Giới hạn
+
+**60 request/phút/key.** Vượt hạn mức trả về `429`.
+
+## Mã lỗi
+
+| Mã | Ý nghĩa | Cách xử lý |
+|---|---|---|
+| `401` | Thiếu hoặc sai API key | Kiểm tra header `Authorization: Bearer sk-tg-...`; key có thể đã bị thu hồi |
+| `402` | Hết số dư | Nạp thêm tiền trong dashboard |
+| `429` | Vượt 60 request/phút | Chờ rồi thử lại, dùng backoff |
+| `502` | Lỗi từ nhà cung cấp model | Thử lại sau; request lỗi không bị trừ tiền |
+
+## Bảo mật và dữ liệu
+
+- Key là thông tin xác thực đầy đủ. Không commit key vào git, không nhúng vào code chạy
+  trên client (frontend, app mobile) — gọi qua backend của bạn.
+- Đặt key trong biến môi trường hoặc secret manager, không hard-code.
+- Lộ key thì thu hồi ngay trong dashboard và tạo key mới.
+- Nội dung request được chuyển tới nhà cung cấp model để sinh kết quả. Không gửi dữ liệu
+  nhạy cảm (thông tin cá nhân, khoá bí mật, dữ liệu khách hàng) nếu không cần.
+- Luôn gọi qua HTTPS; không log header `Authorization`.
+
+## Liên hệ
+
+https://llm.hce.vn/shop
