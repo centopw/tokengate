@@ -5,7 +5,7 @@ gọi model qua API tương thích OpenAI, trả tiền theo lượng token th�
 
 - Trang chủ / đăng ký: https://llm.hce.vn/shop
 - Base URL: `https://llm.hce.vn/shop/v1`
-- Giá: **500₫ / 1 triệu token** (prompt + completion)
+- Giá: từ **333₫ / 1 triệu token** (gói 30 ngày), tính cả prompt + completion
 - Request lỗi không bị trừ tiền
 - Số dư **không hết hạn**
 
@@ -65,20 +65,21 @@ Mọi client nhận `base_url` đều dùng được: LangChain, LlamaIndex, Con
 
 ## Bảng giá
 
-| Hạng mục | Giá |
-|---|---|
-| Token | 500₫ / 1 triệu token (prompt + completion) |
-| Request lỗi | 0₫ |
+Bán theo gói thời hạn. Mỗi gói có hạn mức token riêng và hết hạn sau số ngày đã mua.
 
-Không có phí thuê bao, không có phí tối thiểu theo tháng. Số dư trừ dần theo token thực tế
-của từng request thành công.
+| Gói | Token | Giá | ₫ / 1 triệu token | Hạn mức / ngày |
+|---|---|---|---|---|
+| 7 ngày | 10.000.000 | 5.000₫ | 500₫ | ~1,4M |
+| 14 ngày | 40.000.000 | 15.000₫ | 375₫ | ~2,9M |
+| 30 ngày | 120.000.000 | 40.000₫ | 333₫ | ~4M |
 
-## Các gói nạp
+Gói dài hơn: giá mỗi token thấp hơn và hạn mức mỗi ngày cao hơn. Không có phí thuê bao,
+không tự động gia hạn. Hết hạn gói thì token còn lại không dùng tiếp được.
 
-5.000₫ → 10M token · 10.000₫ → 20M · 25.000₫ → 50M · 50.000₫ → 100M ·
-100.000₫ → 200M · 150.000₫ → 300M
+Mua nhiều gói cùng lúc: mỗi gói là một khoản riêng, hệ thống trừ gói **hết hạn sớm nhất trước**
+(FEFO). Xem chi tiết từng gói ở trang **Mua gói** hoặc qua `GET /v1/usage`.
 
-Số dư không hết hạn. Nạp nhiều lần thì cộng dồn.
+Request lỗi không bị trừ token.
 
 ## Nạp tiền
 
@@ -95,8 +96,9 @@ kèm mã giao dịch, admin duyệt tay.
 
 - Đăng ký / đăng nhập bằng email + mật khẩu
 - Tạo và thu hồi nhiều API key, mỗi key có nhãn riêng
-- Xem số dư, tổng token đã dùng, số request
-- Biểu đồ token 7 ngày gần nhất
+- Xem token còn lại theo từng gói và hạn sử dụng
+- AI Chat: gọi thử model ngay trong trình duyệt, trừ token như API
+- Sử dụng: request / token / tỉ lệ lỗi trong 30 ngày, biểu đồ 14 ngày, thống kê theo model
 - Thống kê theo model
 - Playground gọi thử model ngay trong trình duyệt
 - Lịch sử request và lịch sử nạp tiền
