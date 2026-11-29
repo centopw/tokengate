@@ -1,38 +1,34 @@
 # TokenGate
 
-API LLM trả trước cho lập trình viên Việt Nam. Nạp tiền bằng chuyển khoản ngân hàng,
+API LLM trả trước cho lập trình viên Việt Nam. Nạp bằng chuyển khoản ngân hàng (VietQR),
 gọi model qua API tương thích OpenAI, trả tiền theo lượng token thực dùng.
 
 - Trang chủ / đăng ký: https://llm.hce.vn/shop
 - Base URL: `https://llm.hce.vn/shop/v1`
-- Xác thực: `Authorization: Bearer sk-tg-...`
-- Giá: **10.000₫ / 1 triệu token** (prompt + completion)
+- Giá: **500₫ / 1 triệu token** (prompt + completion)
 - Request lỗi không bị trừ tiền
+- Số dư **không hết hạn**
 
 ## Endpoint
 
 | Method | Path | Mô tả |
 |---|---|---|
 | `GET` | `/models` | Danh sách model đang phục vụ |
-| `POST` | `/chat/completions` | Chat completion |
-| `GET` | `/usage` | Token đã dùng và số dư của key hiện tại |
+| `POST` | `/chat/completions` | Chat completion (hỗ trợ stream) |
+| `GET` | `/usage` | Token đã dùng, số request và số dư của tài khoản |
 
 ## Bắt đầu
 
 1. Đăng ký tại https://llm.hce.vn/shop bằng email + mật khẩu.
 2. Vào dashboard, tạo API key (`sk-tg-...`). Key chỉ hiển thị đầy đủ một lần — lưu lại ngay.
-3. Nạp tiền (xem bên dưới) rồi gọi API.
+3. Nạp tiền (xem bên dưới) rồi gọi API. Có thể thử model ngay trong playground
+   trên web trước khi viết code.
 
 ### curl
 
 ```bash
 export TOKENGATE_KEY="sk-tg-..."
 
-curl https://llm.hce.vn/shop/v1/models \
-  -H "Authorization: Bearer $TOKENGATE_KEY"
-```
-
-```bash
 curl https://llm.hce.vn/shop/v1/chat/completions \
   -H "Authorization: Bearer $TOKENGATE_KEY" \
   -H "Content-Type: application/json" \
@@ -71,36 +67,44 @@ Mọi client nhận `base_url` đều dùng được: LangChain, LlamaIndex, Con
 
 | Hạng mục | Giá |
 |---|---|
-| Token | 10.000₫ / 1 triệu token (prompt + completion) |
+| Token | 500₫ / 1 triệu token (prompt + completion) |
 | Request lỗi | 0₫ |
 
-Không có phí thuê bao. Số dư trừ dần theo token thực tế của mỗi request thành công.
+Không có phí thuê bao, không có phí tối thiểu theo tháng. Số dư trừ dần theo token thực tế
+của từng request thành công.
+
+## Các gói nạp
+
+5.000₫ → 10M token · 10.000₫ → 20M · 25.000₫ → 50M · 50.000₫ → 100M ·
+100.000₫ → 200M · 150.000₫ → 300M
+
+Số dư không hết hạn. Nạp nhiều lần thì cộng dồn.
 
 ## Nạp tiền
 
-Các gói: **50.000₫ · 100.000₫ · 200.000₫ · 500.000₫**
-
-1. Trong dashboard, chọn gói và bấm nạp.
-2. Hệ thống hiện mã VietQR kèm nội dung chuyển khoản riêng.
+1. Trong dashboard, mở **Nạp tiền**, chọn gói và bấm tạo đơn.
+2. Hệ thống hiện mã VietQR kèm **nội dung chuyển khoản riêng** cho đơn đó.
 3. Mở app ngân hàng, quét mã và chuyển **đúng số tiền, đúng nội dung**.
-4. SePay nhận webhook và cộng tiền vào tài khoản tự động.
+4. SePay gửi webhook về hệ thống, đơn được đánh dấu đã trả và số dư cộng tự động.
 
-Chuyển sai nội dung hoặc sai số tiền có thể không được cộng tự động — khi đó liên hệ hỗ trợ
-kèm mã giao dịch.
+Mỗi đơn giữ chỗ **15 phút**; quá hạn thì đơn hết hiệu lực và phải tạo đơn mới.
+Chuyển thiếu tiền hoặc sai nội dung sẽ không được cộng tự động — khi đó liên hệ hỗ trợ
+kèm mã giao dịch, admin duyệt tay.
 
 ## Dashboard
 
 - Đăng ký / đăng nhập bằng email + mật khẩu
-- Tạo và thu hồi nhiều API key
-- Xem số dư, tổng token đã dùng
-- Biểu đồ sử dụng 7 ngày
+- Tạo và thu hồi nhiều API key, mỗi key có nhãn riêng
+- Xem số dư, tổng token đã dùng, số request
+- Biểu đồ token 7 ngày gần nhất
+- Thống kê theo model
+- Playground gọi thử model ngay trong trình duyệt
 - Lịch sử request và lịch sử nạp tiền
-
-## Giới hạn
-
-**60 request/phút/key.** Vượt hạn mức trả về `429`.
+- Trang admin duyệt đơn tay khi webhook lỗi
 
 ## Mã lỗi
+
+Giới hạn **60 request/phút/key**; vượt hạn mức trả về `429`.
 
 | Mã | Ý nghĩa | Cách xử lý |
 |---|---|---|
